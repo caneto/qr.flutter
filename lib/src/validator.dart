@@ -4,7 +4,8 @@
  * See LICENSE for distribution and usage details.
  */
 
-import 'package:qr/qr.dart';
+import 'package:qr/qr.dart' as qr show QrValidationResult;
+import 'package:qr/qr.dart' hide QrValidationResult;
 
 import 'qr_versions.dart';
 
@@ -16,16 +17,29 @@ class QrValidator {
   static QrValidationResult validate({
     required String data,
     int version = QrVersions.auto,
-    int errorCorrectionLevel = QrErrorCorrectLevel.L,
+    QrErrorCorrectLevel errorCorrectionLevel = QrErrorCorrectLevel.low,
   }) {
     late final QrCode qrCode;
     try {
+      final payload = QrPayload.fromString(data);
       if (version != QrVersions.auto) {
-        qrCode = QrCode(version, errorCorrectionLevel);
-        qrCode.addData(data);
+        final qrResult = qr.QrValidationResult.fromPayload(
+          payload: payload,
+          typeNumber: version,
+          errorCorrectLevel: errorCorrectionLevel,
+        );
+        if (!qrResult.isValid) {
+          return QrValidationResult(
+            status: QrValidationStatus.contentTooLong,
+            error: Exception(
+              'Input too long for QR version $version ($errorCorrectionLevel).',
+            ),
+          );
+        }
+        qrCode = qrResult.qrCode!;
       } else {
-        qrCode = QrCode.fromData(
-          data: data,
+        qrCode = QrCode(
+          payload: payload,
           errorCorrectLevel: errorCorrectionLevel,
         );
       }

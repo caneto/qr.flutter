@@ -12,3 +12,6 @@ packages
 .dart_tool
 pubspec.lock
 .temp
+
+# FVM Version Cache
+.fvm/
